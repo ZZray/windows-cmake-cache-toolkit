@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+  <title>CMake 源码目录预检</title>
+  <style>
+    :root { color-scheme: light; font-family: 'Segoe UI', 'Microsoft YaHei', system-ui, sans-serif; color: #152c29; background: #f4f7f3; }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; border-top: 5px solid #14624f; }
+    main { max-width: 70rem; margin: auto; padding: clamp(1.5rem, 5vw, 4rem); }
+    header { padding-bottom: 2rem; border-bottom: 1px solid #c7d6cf; }
+    h1 { font-size: clamp(2rem, 5vw, 3.7rem); margin: 0 0 .75rem; letter-spacing: -.04em; }
+    p { margin: 0; line-height: 1.65; }
+    .muted { color: #455d56; }
+    .layout { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(1.5rem, 5vw, 4rem); padding: 2rem 0; }
+    h2 { font-size: 1.1rem; margin: 0 0 1.25rem; }
+    label { display: block; font-weight: 600; margin-bottom: .45rem; }
+    input, button { font: inherit; }
+    input[type="text"] { width: 100%; padding: .72rem .8rem; border: 1px solid #91a69d; border-radius: .4rem; background: #fff; }
+    input[type="file"] { width: 100%; color: #3e554d; font-size: .88rem; }
+    input::file-selector-button { font: inherit; border: 0; background: #dceee4; color: #144b3c; border-radius: .3rem; padding: .65rem .85rem; margin-right: .55rem; cursor: pointer; }
+    .drop { margin-bottom: 1.2rem; padding: 1rem; border: 1px dashed #91a69d; border-radius: .55rem; background: #fbfdfa; }
+    .drop[data-drag="true"] { border-style: solid; background: #e2f2e8; }
+    #file-status { margin-top: .55rem; overflow-wrap: anywhere; font-size: .85rem; }
+    .actions { display: flex; flex-wrap: wrap; gap: .7rem; margin-top: 1rem; }
+    button { cursor: pointer; padding: .68rem 1rem; border: 1px solid #14624f; border-radius: .4rem; min-height: 2.75rem; }
+    .primary { color: #fff; background: #14624f; }
+    .primary:hover { background: #0e4b3c; }
+    .secondary { color: #124d3e; background: transparent; }
+    .secondary:hover { background: #e2f2e8; }
+    :focus-visible { outline: 3px solid #12785e; outline-offset: 3px; }
+    .result { padding: 1.2rem 1.3rem; background: #e5efe9; border-left: 3px solid #82a799; border-radius: .15rem .55rem .55rem .15rem; }
+    .result[data-state="mismatch"] { background: #fff3da; border-color: #9b591e; }
+    .result[data-state="error"] { background: #fbe9e5; border-color: #994735; }
+    .result[data-state="match"] { background: #deefe3; border-color: #1d7757; }
+    #result-title { display: block; margin-bottom: .3rem; font-size: 1.07rem; }
+    dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .45rem .7rem; margin-bottom: 0; }
+    dt { color: #40564f; }
+    dd { margin: 0; font-family: Consolas, 'Cascadia Mono', monospace; overflow-wrap: anywhere; }
+    [hidden] { display: none; }
+    footer { border-top: 1px solid #c7d6cf; padding-top: 1.15rem; font-size: .94rem; }
+    a { color: #105e48; text-underline-offset: .2em; }
+    @media (max-width: 45rem) { .layout { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>CMake 源码目录预检</h1>
+      <p class="muted">对照 Windows 项目的当前源码目录和缓存记录。文件在浏览器里读取，无需上传。</p>
+    </header>
+    <div class="layout">
+      <section aria-labelledby="input-heading">
+        <h2 id="input-heading">输入</h2>
+        <div class="drop" id="drop-zone">
+          <label for="cache">CMakeCache.txt</label>
+          <input id="cache" type="file" accept=".txt,text/plain" aria-describedby="file-status">
+          <p id="file-status" class="muted" aria-live="polite">可拖入构建目录中的缓存文件，最多 2 MiB。</p>
+        </div>
+        <label for="current-path">当前源码目录</label>
+        <input id="current-path" type="text" placeholder="C:\dev\demo" spellcheck="false" autocomplete="off">
+        <div class="actions">
+          <button class="primary" id="check" type="button">对照目录</button>
+          <button class="secondary" id="demo" type="button">试用错配样例</button>
+        </div>
+      </section>
+      <section aria-labelledby="result-heading">
+        <h2 id="result-heading">结果</h2>
+        <div class="result" id="result" data-state="initial" aria-live="polite" aria-atomic="true">
+          <strong id="result-title">等待输入</strong>
+          <p id="result-detail">选择缓存文件，或先用内置样例看看目录迁移会出现什么提示。</p>
+          <dl id="paths" hidden>
+            <dt>缓存记录</dt><dd id="cached-path"></dd>
+            <dt>当前输入</dt><dd id="listed-path"></dd>
+          </dl>
+        </div>
+      </section>
+    </div>
+    <footer>
+      <a href="https://gist.github.com/ZZray/376efc8d1e9d4510fa6c64a35e13497f#file-cmake-fresh-or-new-directory-md" target="_blank" rel="noopener noreferrer">查看迁移与重配实测</a>
+      <span aria-hidden="true"> · </span>
+      <a href="https://gist.github.com/ZZray/376efc8d1e9d4510fa6c64a35e13497f#file-cmake-cache-toolkit-md" target="_blank" rel="noopener noreferrer">Windows 工具包与购买咨询</a>
+    </footer>
+  </main>
+  <script>
+    const fileInput = document.querySelector('#cache');
+    const fileStatus = document.querySelector('#file-status');
+    const dropZone = document.querySelector('#drop-zone');
+    const currentPath = document.querySelector('#current-path');
+    const result = document.querySelector('#result');
+    const resultTitle = document.querySelector('#result-title');
+    const resultDetail = document.querySelector('#result-detail');
+    const paths = document.querySelector('#paths');
+    const cachedPath = document.querySelector('#cached-path');
+    const listedPath = document.querySelector('#listed-path');
+    const maxFileSize = 2 * 1024 * 1024;
+    let selectedFile;
+    let usingSample = false;
+    let revision = 0;
+
+    function present(state, title, detail, cached = '', current = '') {
+      result.dataset.state = state;
+      resultTitle.textContent = title;
+      resultDetail.textContent = detail;
+      paths.hidden = !cached;
+      cachedPath.textContent = cached;
+      listedPath.textContent = current;
+    }
+
+    function selectFile(file) {
+      revision += 1;
+      usingSample = false;
+      selectedFile = file;
+      fileStatus.textContent = file ? `已选择 ${file.name}` : '可拖入构建目录中的缓存文件，最多 2 MiB。';
+      present('initial', '待检查', '点击「对照目录」查看结果。');
+    }
+
+    function normalizePath(value) {
+      const path = value.trim().replaceAll('/', '\\');
+      const windowsAbsolute = /^(?:[A-Za-z]:\\|\\\\[^\\?]+\\[^\\]+(?:\\|$))/;
+      if (!windowsAbsolute.test(path) || path.split('\\').some(part => part === '.' || part === '..')) return '';
+      return path.replace(/\\+$/, '').toLowerCase();
+    }
+
+    function compare(cache, current) {
+      const entries = [...cache.matchAll(/^CMAKE_HOME_DIRECTORY:[A-Z]+=(.*)$/gm)];
+      if (entries.length !== 1 || !normalizePath(entries[0][1])) {
+        present('error', '缓存源码路径无效', '文件应包含一条有效的 CMAKE_HOME_DIRECTORY，且路径应为 Windows 绝对路径。');
+        return;
+      }
+      const cached = entries[0][1].trim();
+      if (normalizePath(cached) === normalizePath(current)) {
+        present('match', '源码目录路径一致', '按忽略大小写、斜杠方向和末尾分隔符的规则对照，未发现源码目录错配。', cached, current);
+      } else {
+        present('mismatch', '源码目录路径不同', '先检查当前路径。若源码确实移过位置，可用新构建目录重配并保留旧缓存。此处只比较路径文本。', cached, current);
+      }
+    }
+
+    async function check() {
+      const checkRevision = ++revision;
+      const current = currentPath.value.trim();
+      if (!normalizePath(current)) {
+        present('error', '请输入 Windows 绝对路径', '例如 C:\\dev\\demo 或 \\\\server\\share\\demo。');
+        return;
+      }
+      if (usingSample) {
+        compare('CMAKE_HOME_DIRECTORY:INTERNAL=C:/dev/demo-before', current);
+        return;
+      }
+      if (!selectedFile || selectedFile.size > maxFileSize) {
+        present('error', '请选择缓存文件', '请选择不超过 2 MiB 的 CMakeCache.txt。');
+        return;
+      }
+      try {
+        const cache = (await selectedFile.text()).replace(/^\uFEFF/, '');
+        if (checkRevision === revision) compare(cache, current);
+      } catch {
+        if (checkRevision === revision) present('error', '未能读取文件', '请重新从构建目录选择 CMakeCache.txt。');
+      }
+    }
+
+    fileInput.addEventListener('change', () => selectFile(fileInput.files[0]));
+    dropZone.addEventListener('dragover', event => {
+      event.preventDefault();
+      dropZone.dataset.drag = 'true';
+    });
+    dropZone.addEventListener('dragleave', () => { delete dropZone.dataset.drag; });
+    dropZone.addEventListener('drop', event => {
+      event.preventDefault();
+      delete dropZone.dataset.drag;
+      if (event.dataTransfer.files.length === 1) {
+        fileInput.value = '';
+        selectFile(event.dataTransfer.files[0]);
+      } else {
+        fileInput.value = '';
+        selectFile(undefined);
+        present('error', '请选择单个缓存文件', '一次可检查一个构建目录。');
+      }
+    });
+    currentPath.addEventListener('input', () => {
+      revision += 1;
+      present('initial', '待检查', '点击「对照目录」查看结果。');
+    });
+    currentPath.addEventListener('keydown', event => { if (event.key === 'Enter') check(); });
+    document.querySelector('#check').addEventListener('click', check);
+    document.querySelector('#demo').addEventListener('click', () => {
+      fileInput.value = '';
+      selectedFile = undefined;
+      usingSample = true;
+      fileStatus.textContent = '正在使用内置合成缓存。';
+      currentPath.value = 'C:\\dev\\demo-after';
+      check();
+    });
+  </script>
+</body>
+</html>
