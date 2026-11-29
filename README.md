@@ -22,4 +22,4 @@ PowerShell 工具包售价 **49 元，一次购买**。付款和邮件交付在�
 
 ## 咨询购买
 
-请通过本仓库的 Issues 说明希望购买 CMake 工具包；也可以使用[购买咨询表](https://tally.so/r/EqW6ko)。请勿在公开 Issue 或表单中发送源码、原始日志、密钥或付款资料。付款前双方确认付款方式、实际应付总额、手续费和预计交付时间；付款后通过邮件交付文件。
+请通过本仓库的 [Issues](https://github.com/ZZray/windows-cmake-cache-toolkit/issues) 说明希望购买 CMake 工具包；也可以使用[购买咨询表](https://tally.so/r/EqW6ko?entry=cmake_toolkit&inquiry=%E8%B4%AD%E4%B9%B0%2049%20%E5%85%83%20Windows%20CMake%20%E5%B7%A5%E5%85%B7%E5%8C%85)。请勿在公开 Issue 中填写联系方式，也不要在 Issue 或表单中发送源码、原始日志、密钥或付款资料。付款前双方确认付款方式、实际应付总额、手续费和预计交付时间；付款后通过邮件交付文件。
