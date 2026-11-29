@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "host_architecture": "X64",
+  "tools": {
+    "cmake": "4.2.3",
+    "ninja": null
+  },
+  "cache_present": true,
+  "findings": [
+    "cached_source_directory_mismatch",
+    "generator_mismatch",
+    "generator_platform_mismatch"
+  ]
+}
